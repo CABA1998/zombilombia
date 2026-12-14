@@ -40,10 +40,48 @@ body[data-scene="fight"] #home, body[data-scene="shop"] #home { display: block; 
   touch-action: none;
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
 }
-.pad button.shoot { width: min(24vmin, 116px); height: min(24vmin, 116px); background: rgba(255, 170, 200, 0.8); }
-.pad .col { display: flex; flex-direction: column; gap: 2.5vmin; }
-.pad button.jump { background: rgba(170, 230, 255, 0.78); }
-.pad button.down { background: rgba(200, 190, 255, 0.78); width: min(16vmin, 78px); height: min(16vmin, 78px); align-self: center; }
+.pad button.shoot { width: min(30vmin, 140px); height: min(30vmin, 140px); font-size: min(13vmin, 60px); background: rgba(255, 170, 200, 0.8); }
+
+/* Joystick */
+#stick-zone {
+  position: absolute;
+  left: 0; bottom: 0;
+  width: 50%; height: 78%;
+  pointer-events: auto;
+  touch-action: none;
+}
+#stick-base {
+  position: absolute;
+  width: min(36vmin, 170px); height: min(36vmin, 170px);
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  border-radius: 50%;
+  border: 4px solid rgba(27, 27, 27, 0.75);
+  background: rgba(255, 246, 220, 0.35);
+  box-shadow: inset 0 0 0 10px rgba(255, 246, 220, 0.25);
+  transition: opacity 0.15s ease;
+  opacity: 0.45;
+}
+#stick-base.active { opacity: 0.85; transition: none; }
+#stick-knob {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 44%; height: 44%;
+  margin: -22% 0 0 -22%;
+  border-radius: 50%;
+  border: 4px solid #1b1b1b;
+  background: #9ccc65;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+}
+.stick-arrow {
+  position: absolute; left: 50%;
+  transform: translateX(-50%);
+  font-size: min(5vmin, 22px);
+  color: rgba(27, 27, 27, 0.6);
+  line-height: 1;
+}
+.stick-arrow.up { top: 6%; }
+.stick-arrow.down { bottom: 6%; }
 .pad button.on { background: #ffd54f; transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
 
 .top-btns {
@@ -77,3 +115,7 @@ body[data-scene="fight"] #home, body[data-scene="shop"] #home { display: block; 
 @media (orientation: portrait) {
   body.touch #rotate { display: flex; }
 }
+
+/* Botón para volver a la página de minijuegos (solo cuando el juego vive en carlosb.dev/games/) */
+#games { display: none; }
+body.hub-site #games { display: block; }

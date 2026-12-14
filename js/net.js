@@ -27,9 +27,13 @@
 
   const queue = [];
   let timer = null;
+  // Si hay un niño elegido en la página de minijuegos, los registros y el progreso van a su perfil
+  const hub = Z.hub;
+  const who = hub ? { code: hub.code, profileId: hub.player.id, game: 'zombilombia' } : { game: 'zombilombia' };
+
   function flush() {
     clearTimeout(timer); timer = null;
-    while (queue.length) send('/events', 'POST', { deviceId, events: queue.splice(0, 25) });
+    while (queue.length) send('/events', 'POST', { deviceId, ...who, events: queue.splice(0, 25) });
   }
   function track(type, data = {}) {
     if (!API) return;
@@ -42,10 +46,25 @@
   function pushSave() {
     if (!API) return;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => send('/save', 'PUT', { deviceId, save: Z.save }), 1500);
+    saveTimer = setTimeout(() => {
+      if (hub) send('/saves', 'PUT', { ...who, save: Z.save });
+      else send('/save', 'PUT', { deviceId, save: Z.save });
+    }, 1500);
   }
   const persist = Z.persist;
   Z.persist = () => { persist(); pushSave(); };
+
+  // Al abrir: traer el progreso del niño desde la nube (por si jugó en otro dispositivo); gana el más reciente
+  if (API && hub) {
+    fetch(API + '/saves/get', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(who) })
+      .then(r => (r.ok ? r.json() : null))
+      .then(r => {
+        const cloud = r && r.save;
+        if (cloud && (cloud.t || 0) > (Z.save.t || 0)) Z.loadSave(cloud);
+        else if (!cloud && Z.save.t) pushSave();   // primera vez en la nube: subir lo que hay aquí
+      })
+      .catch(() => {});
+  }
 
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });

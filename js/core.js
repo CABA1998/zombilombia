@@ -88,6 +88,7 @@ window.Z = {};
     if (down) Z.audio.unlock();
   }
   Z.releaseAll = () => {
+    if (Z.stickReset) Z.stickReset();
     for (const k in Z.input) Z.input[k] = false;
     document.querySelectorAll('#touch .on').forEach(b => b.classList.remove('on'));
   };
@@ -109,6 +110,59 @@ window.Z = {};
     b.addEventListener('lostpointercapture', off);
     b.addEventListener('contextmenu', e => e.preventDefault());
   });
+  // Joystick táctil: aparece donde cae el dedo (mitad izquierda). Los lados caminan; arriba salta y
+  // abajo agacha solo si se empuja claramente (más de la mitad), para no saltar sin querer al caminar.
+  (() => {
+    const zone = document.getElementById('stick-zone');
+    const base = document.getElementById('stick-base');
+    const knob = document.getElementById('stick-knob');
+    if (!zone) return;
+    let id = null, ox = 0, oy = 0, R = 60;
+    const held = { left: false, right: false, jump: false, down: false };
+    function set(k, v) { if (held[k] !== v) { held[k] = v; press(k === 'jump' ? ['jump', 'up'] : [k], v); } }
+    function move(x, y) {
+      let dx = x - ox, dy = y - oy;
+      const d = Math.hypot(dx, dy);
+      if (d > R) { dx *= R / d; dy *= R / d; }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      const nx = dx / R, ny = dy / R;
+      set('left', nx < -0.35);
+      set('right', nx > 0.35);
+      set('jump', ny < -0.55);
+      set('down', ny > 0.55);
+    }
+    function end() {
+      id = null;
+      Object.keys(held).forEach(k => set(k, false));
+      knob.style.transform = '';
+      base.classList.remove('active');
+      base.style.left = base.style.top = base.style.bottom = '';
+    }
+    zone.addEventListener('pointerdown', e => {
+      if (id !== null) return;
+      e.preventDefault();
+      id = e.pointerId;
+      try { zone.setPointerCapture(id); } catch (_) {}
+      Z.audio.unlock();
+      // mover la base al dedo (sin salirse de la zona)
+      const zr = zone.getBoundingClientRect(), size = base.offsetWidth;
+      R = size * 0.38;
+      const cx = Z.clamp(e.clientX - zr.left, size / 2, zr.width - size / 2);
+      const cy = Z.clamp(e.clientY - zr.top, size / 2, zr.height - size / 2);
+      base.style.left = (cx - size / 2) + 'px';
+      base.style.top = (cy - size / 2) + 'px';
+      base.style.bottom = 'auto';
+      base.classList.add('active');
+      ox = zr.left + cx; oy = zr.top + cy;
+      move(e.clientX, e.clientY);
+    });
+    zone.addEventListener('pointermove', e => { if (e.pointerId === id) { e.preventDefault(); move(e.clientX, e.clientY); } });
+    zone.addEventListener('pointerup', e => { if (e.pointerId === id) end(); });
+    zone.addEventListener('pointercancel', e => { if (e.pointerId === id) end(); });
+    zone.addEventListener('lostpointercapture', e => { if (e.pointerId === id) end(); });
+    Z.stickReset = end;
+  })();
+
   cv.addEventListener('pointerdown', e => {
     const r = cv.getBoundingClientRect();
     Z.taps.push({ x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height });
@@ -133,11 +187,31 @@ window.Z = {};
   document.getElementById('home').addEventListener('click', () => { Z.audio.click(); if (Z.onHome) Z.onHome(); });
 
   // ---------------------------------------------------------------- Guardado (solo en este navegador)
-  const SAVE_KEY = 'zombilombia-v1';
-  Z.save = { coins: 0, beaten: {}, owned: {} };
+  // Si el juego se abrió desde la página de minijuegos de carlosb.dev, ahí se eligió quién juega:
+  // localStorage 'carlosb-games' = { code, player: { id, nickname, avatar } }. Cada niño tiene su progreso.
+  Z.hub = (() => {
+    try { const h = JSON.parse(localStorage.getItem('carlosb-games')); return h && h.code && h.player && h.player.id ? h : null; }
+    catch (e) { return null; }
+  })();
+  Z.inHubSite = /\/games\/[^/]+\/(index\.html)?$/.test(location.pathname) && location.protocol.startsWith('http');
+  if (Z.inHubSite) {
+    document.body.classList.add('hub-site');
+    document.getElementById('games').addEventListener('click', () => { Z.audio.click(); if (Z.net) Z.net.flush(); location.href = '../index.html'; });
+  }
+  // dibujito del jugador elegido (vive en la página de minijuegos)
+  Z.playerAvatar = null;
+  if (Z.hub && Z.inHubSite) {
+    const img = new Image();
+    img.onload = () => { Z.playerAvatar = img; };
+    img.src = '../shared/avatars/' + encodeURIComponent(Z.hub.player.avatar) + '.svg';
+  }
+  const SAVE_KEY = Z.hub ? 'zombilombia-v1:' + Z.hub.player.id : 'zombilombia-v1';
+  Z.save = { coins: 0, beaten: {}, owned: {}, t: 0 };
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) Object.assign(Z.save, s); } catch (e) { /* sin guardado */ }
-  Z.persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(Z.save)); } catch (e) { /* sin guardado */ } };
-  Z.resetSave = () => { Z.save = { coins: 0, beaten: {}, owned: {} }; Z.persist(); };
+  Z.persist = () => { Z.save.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(Z.save)); } catch (e) { /* sin guardado */ } };
+  Z.resetSave = () => { Z.save = { coins: 0, beaten: {}, owned: {}, t: 0 }; Z.persist(); };
+  // Reemplaza el progreso (por ejemplo con el que viene de la nube) sin borrar el objeto que usan las escenas
+  Z.loadSave = s => { Z.save.coins = s.coins || 0; Z.save.beaten = s.beaten || {}; Z.save.owned = s.owned || {}; Z.save.t = s.t || 0; try { localStorage.setItem(SAVE_KEY, JSON.stringify(Z.save)); } catch (e) { /* */ } };
 
   // ---------------------------------------------------------------- Utilidades
   Z.rand = (a, b) => a + Math.random() * (b - a);

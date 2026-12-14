@@ -15,15 +15,21 @@ Abre `index.html` en el navegador (doble clic). No necesita instalar nada.
 |-------------------|--------------------|----------------------|
 | Caminar en mapa   | flechas            | tocar a dónde ir     |
 | Entrar a un lugar | Espacio            | tocar el lugar       |
-| Caminar (pelea)   | ← → (o A D)        | botones ◀ ▶          |
-| Saltar            | ↑ (o W, K)         | botón ▲              |
-| Agacharse         | ↓ (o S)            | botón ▼              |
+| Caminar (pelea)   | ← → (o A D)        | joystick a los lados |
+| Saltar            | ↑ (o W, K)         | joystick hacia arriba |
+| Agacharse         | ↓ (o S)            | joystick hacia abajo |
 | Disparar          | Espacio (o J, X)   | botón 🧠              |
 | Volver al mapa    | —                  | botón 🏠              |
+| Volver a Juegos   | —                  | botón 🎮 (en carlosb.dev) |
 | Sonido            | M                  | botón 🔊              |
 
-El progreso (monedas, jefes vencidos, poderes) se guarda en el navegador. En la pantalla de
-inicio está "Borrar partida" para empezar de cero.
+En el celular o la tablet, el joystick aparece donde se pone el dedo en la mitad izquierda de la
+pantalla; a la derecha queda solo el botón de disparar.
+
+En carlosb.dev el juego se abre desde la página de minijuegos, donde cada niño elige su perfil (apodo
+y avatar, dentro de una familia con código y PIN de los papás). Ahí el progreso es de cada niño y se
+guarda también en la nube. Abierto por fuera (doble clic en `index.html`), el progreso se guarda solo
+en ese navegador y en la pantalla de inicio está "Borrar partida" para empezar de cero.
 
 ## Mundo 1: El Vecindario
 
@@ -49,7 +55,8 @@ js/bosses/*.js          un archivo por jefe
 js/map.js               mapa del vecindario
 js/shop.js              tienda de poderes  ← aquí están los poderes y precios
 js/main.js              pantalla de inicio
-server/                 API (AWS Lambda + MongoDB Atlas) y su script de despliegue
+server/                 API de los minijuegos (AWS Lambda + MongoDB Atlas): familias, perfiles,
+                        progreso por niño y registros; con su script de despliegue
 ```
 
 ### Agregar un jefe nuevo

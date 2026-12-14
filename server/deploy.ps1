@@ -27,18 +27,21 @@ function Read-Secret($prompt) {
     $sec = Read-Host $prompt -AsSecureString
     [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
 }
-if (-not $MongoUri) {
-    $MongoUri = Read-Secret "Connection string de MongoDB Atlas (mongodb+srv://...)"
-}
-$MongoUri = $MongoUri.Trim().Trim('"', "'")
-# Se puede pasar el string tal como lo da Atlas, con <db_password>: aquí se pide solo la clave, oculta
-if ($MongoUri -match '<db_password>') {
-    $clave = (Read-Secret "Clave del usuario de la base de datos").Trim()
-    if (-not $clave) { throw "No escribiste la clave." }
-    $MongoUri = $MongoUri.Replace('<db_password>', [uri]::EscapeDataString($clave))
-}
-if ($MongoUri -notmatch '^mongodb(\+srv)?://') {
-    throw "El connection string debe empezar con mongodb+srv:// o mongodb:// (llegaron $($MongoUri.Length) caracteres)."
+# El connection string solo se pide al crear la función o si se pasa -MongoUri (para cambiarlo).
+# Para actualizar solo el código basta con:  deploy.ps1 -AwsProfile <perfil>
+# Se puede pasar tal como lo da Atlas, con <db_password>: entonces se pide solo la clave, oculta.
+function Resolve-MongoUri($uri) {
+    if (-not $uri) { $uri = Read-Secret "Connection string de MongoDB Atlas (mongodb+srv://...)" }
+    $uri = $uri.Trim().Trim('"', "'")
+    if ($uri -match '<db_password>') {
+        $clave = (Read-Secret "Clave del usuario de la base de datos").Trim()
+        if (-not $clave) { throw "No escribiste la clave." }
+        $uri = $uri.Replace('<db_password>', [uri]::EscapeDataString($clave))
+    }
+    if ($uri -notmatch '^mongodb(\+srv)?://') {
+        throw "El connection string debe empezar con mongodb+srv:// o mongodb:// (llegaron $($uri.Length) caracteres)."
+    }
+    $uri
 }
 
 # En Windows PowerShell 5.1, lo que un programa escribe en stderr se vuelve error fatal si
@@ -69,7 +72,9 @@ try {
     $zip = Join-Path $build "api.zip"
     if (Test-Path $zip) { Remove-Item $zip }
     Push-Location $here
-    try { tar.exe -a -c -f $zip index.mjs package.json node_modules } finally { Pop-Location }
+    # ruta completa: si se lanza desde Git Bash, "tar.exe" sería el de Git, que no sabe crear zip
+    $tar = Join-Path $env:SystemRoot "System32\tar.exe"
+    try { & $tar -a -c -f $zip index.mjs package.json node_modules } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "No pude crear el zip." }
 
     # 3. Rol de la función (solo puede escribir sus logs)
@@ -85,14 +90,17 @@ try {
     $roleArn = Invoke-Aws iam get-role --role-name $roleName --query Role.Arn --output text
 
     # 4. Función Lambda
-    Write-Json $envFile @{ Variables = @{ MONGODB_URI = $MongoUri; MONGODB_DB = "zombilombia" } }
     if (Test-Aws lambda get-function --function-name $FunctionName) {
         Write-Host "Actualizando función $FunctionName..."
         Invoke-Aws lambda update-function-code --function-name $FunctionName --zip-file "fileb://$zip" | Out-Null
         Invoke-Aws lambda wait function-updated --function-name $FunctionName
-        Invoke-Aws lambda update-function-configuration --function-name $FunctionName --environment "file://$envFile" | Out-Null
-        Invoke-Aws lambda wait function-updated --function-name $FunctionName
+        if ($MongoUri) {   # solo si se pidió cambiar el connection string
+            Write-Json $envFile @{ Variables = @{ MONGODB_URI = (Resolve-MongoUri $MongoUri); MONGODB_DB = "zombilombia" } }
+            Invoke-Aws lambda update-function-configuration --function-name $FunctionName --environment "file://$envFile" | Out-Null
+            Invoke-Aws lambda wait function-updated --function-name $FunctionName
+        }
     } else {
+        Write-Json $envFile @{ Variables = @{ MONGODB_URI = (Resolve-MongoUri $MongoUri); MONGODB_DB = "zombilombia" } }
         Write-Host "Creando función $FunctionName..."
         Invoke-Aws lambda create-function --function-name $FunctionName --runtime nodejs22.x --handler index.handler `
             --role $roleArn --zip-file "fileb://$zip" --timeout 10 --memory-size 256 --environment "file://$envFile" | Out-Null
