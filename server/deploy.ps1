@@ -1,10 +1,11 @@
-# Despliega la API de Zombilombia en AWS Lambda (con Function URL pública) y la conecta al juego.
+﻿# Despliega la API de Zombilombia en AWS Lambda (con Function URL pública) y la conecta al juego.
 #
 # Requisitos: AWS CLI v2, Docker Desktop encendido, un perfil de AWS con permisos para IAM y Lambda,
 # y el connection string de MongoDB Atlas (se pide oculto si no se pasa; nunca se guarda en el repo).
 #
 #   aws sso login --profile <perfil>
-#   .\server\deploy.ps1 -AwsProfile <perfil>
+#   powershell -ExecutionPolicy Bypass -File .\server\deploy.ps1 -AwsProfile <perfil> -MongoUri "mongodb+srv://usuario:<db_password>@cluster.mongodb.net/"
+#   (con <db_password> tal cual: el script pide la clave aparte, sin mostrarla)
 param(
     [Parameter(Mandatory = $true)][string]$AwsProfile,
     [string]$Region = "us-east-1",
@@ -22,19 +23,37 @@ $root = Split-Path $here -Parent
 $build = Join-Path $root "build"
 New-Item -ItemType Directory -Force $build | Out-Null
 
-if (-not $MongoUri) {
-    $sec = Read-Host "Connection string de MongoDB Atlas (mongodb+srv://...)" -AsSecureString
-    $MongoUri = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+function Read-Secret($prompt) {
+    $sec = Read-Host $prompt -AsSecureString
+    [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
 }
-if ($MongoUri -notmatch '^mongodb(\+srv)?://') { throw "El connection string debe empezar con mongodb+srv:// o mongodb://" }
+if (-not $MongoUri) {
+    $MongoUri = Read-Secret "Connection string de MongoDB Atlas (mongodb+srv://...)"
+}
+$MongoUri = $MongoUri.Trim().Trim('"', "'")
+# Se puede pasar el string tal como lo da Atlas, con <db_password>: aquí se pide solo la clave, oculta
+if ($MongoUri -match '<db_password>') {
+    $clave = (Read-Secret "Clave del usuario de la base de datos").Trim()
+    if (-not $clave) { throw "No escribiste la clave." }
+    $MongoUri = $MongoUri.Replace('<db_password>', [uri]::EscapeDataString($clave))
+}
+if ($MongoUri -notmatch '^mongodb(\+srv)?://') {
+    throw "El connection string debe empezar con mongodb+srv:// o mongodb:// (llegaron $($MongoUri.Length) caracteres)."
+}
 
+# En Windows PowerShell 5.1, lo que un programa escribe en stderr se vuelve error fatal si
+# $ErrorActionPreference es "Stop"; por eso aquí se baja a "Continue" y se mira el código de salida.
 function Invoke-Aws {
-    $out = & $aws @args --profile $AwsProfile --region $Region
+    $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    try { $out = & $aws @args --profile $AwsProfile --region $Region }
+    finally { $ErrorActionPreference = $old }
     if ($LASTEXITCODE -ne 0) { throw "Falló: aws $($args -join ' ')" }
     $out
 }
 function Test-Aws {
-    & $aws @args --profile $AwsProfile --region $Region 2>$null | Out-Null
+    $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    try { & $aws @args --profile $AwsProfile --region $Region 2>&1 | Out-Null }
+    finally { $ErrorActionPreference = $old }
     $LASTEXITCODE -eq 0
 }
 function Write-Json($path, $obj) { [IO.File]::WriteAllText($path, ($obj | ConvertTo-Json -Depth 6 -Compress)) }
