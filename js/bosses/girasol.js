@@ -1,4 +1,4 @@
-// Jefe 2 del Mundo 1: El Girasol (idea de Andrés Felipe).
+// Jefe 2 del Mundo 1: El Girasol (idea de mi hijo).
 // Fase 1: rayos de luz solar como láseres amarillos (apuntados, por el piso) y rayitos de sol.
 // Fase 2 (se enoja): manda un girasol gigante que rebota y hace daño hasta que se encoge del todo.
 'use strict';

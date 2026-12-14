@@ -1,4 +1,4 @@
-// Jefe 1 del Mundo 1: El Gran Lanzaguisantes (idea de Andrés Felipe).
+// Jefe 1 del Mundo 1: El Gran Lanzaguisantes (idea de mi hijo).
 // Fase 1: guisantes que ruedan (¡salta!) y guisantes que caen del cielo (¡muévete!).
 // Fase 2 (mitad de vida): todo se vuelve de fuego y deja llamas en el piso.
 'use strict';

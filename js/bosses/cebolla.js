@@ -1,4 +1,4 @@
-// Jefe 3 del Mundo 1: La Cebolla Llorona (idea de Andrés Felipe).
+// Jefe 3 del Mundo 1: La Cebolla Llorona (idea de mi hijo).
 // Fase 1: llora gotas de ácido por los ojos (en chorro y apuntadas al zombi).
 // Fase 2 (se enoja): sale de la tierra y salta encima del zombi. Con cada golpe se le caen
 // capas, se hace más chiquita y más rápida, hasta que se queda sin capas.

@@ -1,5 +1,5 @@
 // Tienda de poderes: se compran con las monedas que se ganan en las peleas.
-// Los poderes son provisionales: Andrés Felipe puede inventar otros.
+// Los poderes son provisionales: mi hijo puede inventar otros.
 'use strict';
 (() => {
   const { W, H, INK, ctx } = Z;

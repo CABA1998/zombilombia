@@ -1,6 +1,6 @@
 # Zombilombia y el jardín furioso
 
-Juego de jefes para navegador, inventado por Andrés Felipe (5 años) y programado con su papá.
+Juego de jefes para navegador, inventado por mi hijo (5 años) y programado por mí, su papá.
 Es el primero de los minijuegos de [carlosb.dev](https://carlosb.dev).
 
 Un zombi con una **pistola de cerebros** recorre el vecindario. En cada jardín vive un jefe
@@ -32,8 +32,8 @@ inicio está "Borrar partida" para empezar de cero.
 | 1      | El Gran Lanzaguisantes   | guisantes que ruedan, que caen y directos · fase 2: guisantes de fuego     |
 | 2      | El Girasol               | láseres de sol y rayitos · fase 2: girasol gigante que rebota y se encoge  |
 | 3      | La Cebolla Llorona       | lágrimas de ácido · fase 2: salta encima del zombi y pierde capas          |
-| 4      | ?                        | Andrés Felipe lo inventa                                                   |
-| 5      | ?                        | Andrés Felipe lo inventa                                                   |
+| 4      | ?                        | mi hijo lo inventa                                                         |
+| 5      | ?                        | mi hijo lo inventa                                                         |
 
 ## Archivos
 

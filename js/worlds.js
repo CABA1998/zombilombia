@@ -1,4 +1,4 @@
-// Mundos y jefes. Cada jefe nuevo que invente Andrés Felipe se agrega aquí y en js/bosses/.
+// Mundos y jefes. Cada jefe nuevo que invente mi hijo se agrega aquí y en js/bosses/.
 //   boss: id del archivo en js/bosses/ (null = todavía no lo ha inventado)
 //   reward: monedas la primera vez que lo vences (después da 2)
 'use strict';

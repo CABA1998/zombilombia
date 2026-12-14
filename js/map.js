@@ -273,7 +273,7 @@
       } else if (!b) {
         Z.text('?', W / 2, 220, 90, '#ffd54f');
         Z.text('Aquí vive un jefe secreto...', W / 2, 295, 26, '#fff6dc');
-        Z.text('¡Andrés Felipe lo está inventando!', W / 2, 335, 24, '#ffb43f');
+        Z.text('¡Mi hijo lo está inventando!', W / 2, 335, 24, '#ffb43f');
       } else {
         b.icon(W / 2, 222, 0.62);
         Z.text(b.name, W / 2, 300, 32, '#fff6dc');
