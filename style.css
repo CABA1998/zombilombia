@@ -1,0 +1,79 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #1b1b1b;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: "Trebuchet MS", "Comic Sans MS", sans-serif;
+}
+body { display: flex; align-items: center; justify-content: center; }
+canvas { display: block; }
+
+#touch { display: none; position: fixed; inset: 0; pointer-events: none; }
+body.touch[data-scene="fight"] #touch { display: block; }
+#home { display: none; }
+body[data-scene="fight"] #home, body[data-scene="shop"] #home { display: block; }
+.pad {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 3vmin;
+  align-items: flex-end;
+  pointer-events: auto;
+}
+.pad.left { left: max(14px, env(safe-area-inset-left)); }
+.pad.right { right: max(14px, env(safe-area-inset-right)); }
+.pad button {
+  width: min(20vmin, 96px);
+  height: min(20vmin, 96px);
+  border-radius: 50%;
+  border: 4px solid #1b1b1b;
+  background: rgba(255, 246, 220, 0.72);
+  color: #1b1b1b;
+  font-size: min(9vmin, 40px);
+  line-height: 1;
+  padding: 0;
+  touch-action: none;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+}
+.pad button.shoot { width: min(24vmin, 116px); height: min(24vmin, 116px); background: rgba(255, 170, 200, 0.8); }
+.pad .col { display: flex; flex-direction: column; gap: 2.5vmin; }
+.pad button.jump { background: rgba(170, 230, 255, 0.78); }
+.pad button.down { background: rgba(200, 190, 255, 0.78); width: min(16vmin, 78px); height: min(16vmin, 78px); align-self: center; }
+.pad button.on { background: #ffd54f; transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
+
+.top-btns {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+}
+.top-btns button {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  border: 3px solid #1b1b1b;
+  background: rgba(255, 246, 220, 0.8);
+  font-size: 22px;
+  padding: 0;
+}
+
+#rotate {
+  display: none;
+  position: fixed; inset: 0;
+  background: #1b1b1b;
+  color: #fff6dc;
+  font-size: 28px;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+@media (orientation: portrait) {
+  body.touch #rotate { display: flex; }
+}
