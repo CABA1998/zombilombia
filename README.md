@@ -38,8 +38,13 @@ en ese navegador y en la pantalla de inicio está "Borrar partida" para empezar 
 | 1      | El Gran Lanzaguisantes   | guisantes que ruedan, que caen y directos · fase 2: guisantes de fuego     |
 | 2      | El Girasol               | láseres de sol y rayitos · fase 2: girasol gigante que rebota y se encoge  |
 | 3      | La Cebolla Llorona       | lágrimas de ácido · fase 2: salta encima del zombi y pierde capas          |
-| 4      | ?                        | mi hijo lo inventa                                                         |
-| 5      | ?                        | mi hijo lo inventa                                                         |
+| 4      | Doña Bumerania           | bumeranes de hoja (bajos: salta, altos: agáchate) · fase 2: remolino, tres seguidos y bumerán gigante |
+| 5      | Las Cerezas Kabum        | bombas con círculo rojo, bombas que ruedan, huesitos · fase 2: cuentan 3-2-1 y explotan (ola de fuego) |
+
+Al vencer a las Cerezas Kabum se abre el camino al Mundo 2.
+
+Dificultad: los jefes van al 85 % de velocidad, tienen 80 % de vida y el zombi empieza con 6 corazones
+(constante `EASY` en `js/fight.js`). Se ajustó con las estadísticas de partidas reales.
 
 ## Archivos
 

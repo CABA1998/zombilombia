@@ -46,6 +46,10 @@
     }
   }
 
+  // Dificultad pensada para un niño de 5 años (ajustada con las estadísticas de partidas reales):
+  // los jefes se mueven un poco más lento, tienen menos vida y el zombi aguanta más.
+  const EASY = { bossPace: 0.85, bossHp: 0.8, hearts: 6, invincible: 2.2 };
+
   // F = todo lo de la pelea actual; el jefe lo recibe para usar sus ayudas
   let F = null;
 
@@ -55,7 +59,7 @@
     F = {
       world, index, garden,
       state: 'play', stateTime: 0,
-      player: { x: 170, y: GROUND, vx: 0, vy: 0, onGround: true, face: 1, maxHp: 5 + (own.heart || 0), hp: 0, inv: 0, cool: 0, walkT: 0, recoil: 0, crouch: false, crouchK: 0, landT: 0, prepT: 0 },
+      player: { x: 170, y: GROUND, vx: 0, vy: 0, onGround: true, face: 1, maxHp: EASY.hearts + (own.heart || 0), hp: 0, inv: 0, cool: 0, walkT: 0, recoil: 0, crouch: false, crouchK: 0, landT: 0, prepT: 0 },
       brains: [], monsters: [], pickups: [], particles: [],
       shake: 0, banner: { text: '¡A JUGAR!', t: 1.6 },
       jumpBuffer: 0, coinsEarned: 0, reward: 0, sel: 0,
@@ -65,6 +69,7 @@
     };
     F.player.hp = F.player.maxHp;
     F.boss = Z.bosses[garden.boss].create(F);
+    F.boss.maxHp = F.boss.hp = Math.round(F.boss.maxHp * EASY.bossHp);
     F.t0 = Z.time; F.hits = 0;
     Z.net.track('fight_start', { garden: Z.gardenKey(world, index), boss: garden.boss, powers: Object.keys(own) });
   }
@@ -93,7 +98,7 @@
     if (p.inv > 0 || F.state !== 'play') return;
     p.hp--;
     F.hits++;
-    p.inv = 1.8;
+    p.inv = EASY.invincible;
     p.vy = -420; p.onGround = false;
     F.shake = 10;
     Z.audio.hurt();
@@ -194,7 +199,7 @@
     F.stateTime += dt;
     const p = F.player, b = F.boss;
     updatePlayer(dt);
-    b.update(dt);
+    b.update(dt * EASY.bossPace);
     if (F.banner) { F.banner.t -= dt; if (F.banner.t <= 0) F.banner = null; }
     F.shake = Math.max(0, F.shake - dt * 30);
 
@@ -343,7 +348,7 @@
       Z.text('Venciste a ' + Z.bosses[F.garden.boss].name, W / 2, 215, 26, '#fff6dc');
       Z.drawCoin(W / 2 - 60, 275, 20, Math.cos(Z.time * 4));
       Z.text('+' + (F.reward + F.coinsEarned), W / 2 - 25, 277, 40, '#ffcf3f', 'left');
-      if (F.firstWin && F.index < 4) Z.text('¡Se abrió un jardín nuevo!', W / 2, 330, 24, '#9ccc65');
+      if (F.firstWin) Z.text(F.index < 4 ? '¡Se abrió un jardín nuevo!' : '¡Se abrió el camino al Mundo 2!', W / 2, 330, 24, '#9ccc65');
       if (F.stateTime > 2) Z.button('map', W / 2 - 130, 365, 260, 64, 'Volver al mapa', { selected: !touch });
     } else if (F.state === 'lose') {
       Z.panel(W / 2 - 320, 90, 640, 360);
@@ -396,6 +401,8 @@
     }
     drawEnd();
   }
+
+  Z.currentFight = () => F; // para pruebas y depuración
 
   Z.scenes.fight = {
     enter({ world, index }) {

@@ -10,8 +10,8 @@ Z.worlds = [
       { name: 'Jardín de los Guisantes', boss: 'lanzaguisantes', reward: 6 },
       { name: 'Jardín del Sol', boss: 'girasol', reward: 7 },
       { name: 'Jardín de las Lágrimas', boss: 'cebolla', reward: 8 },
-      { name: 'Jardín 4', boss: null, reward: 9 },
-      { name: 'Jardín 5', boss: null, reward: 10 },
+      { name: 'Jardín del Viento', boss: 'bumerania', reward: 9 },
+      { name: 'Jardín Kabum', boss: 'cerezas', reward: 10 },
     ],
   },
 ];
