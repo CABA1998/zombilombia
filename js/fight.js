@@ -49,6 +49,7 @@
   // Dificultad pensada para un niño de 5 años (ajustada con las estadísticas de partidas reales):
   // los jefes se mueven un poco más lento, tienen menos vida y el zombi aguanta más.
   const EASY = { bossPace: 0.85, bossHp: 0.8, hearts: 6, invincible: 2.2 };
+  const LID_RECHARGE = 12; // segundos para que vuelva la tapa de basura
 
   // F = todo lo de la pelea actual; el jefe lo recibe para usar sus ayudas
   let F = null;
@@ -68,6 +69,12 @@
       playerBox() { const p = F.player; return [p.x - 20, p.y - (p.crouch ? 50 : 86), p.x + 20, p.y]; },
     };
     F.player.hp = F.player.maxHp;
+    // poderes de la tienda
+    Object.assign(F.player, {
+      lidReady: !!own.lid, lidCool: 0, bandage: !!own.bandage, mummyT: 0,
+      sneakers: !!own.sneakers, airJumps: own.sneakers ? 1 : 0,
+    });
+    F.lidBlocks = 0; F.bandageUsed = false; F.lidFly = null;
     F.boss = Z.bosses[garden.boss].create(F);
     F.boss.maxHp = F.boss.hp = Math.round(F.boss.maxHp * EASY.bossHp);
     F.t0 = Z.time; F.hits = 0;
@@ -81,6 +88,7 @@
       garden: Z.gardenKey(F.world, F.index), boss: F.garden.boss, result,
       seconds: Math.round(Z.time - F.t0), hits: F.hits, hpLeft: F.player.hp,
       bossLeftPct: Math.round(100 * b.hp / b.maxHp), phase: b.phase || 1, coins: F.coinsEarned + F.reward,
+      lidBlocks: F.lidBlocks, bandageUsed: F.bandageUsed,
     });
   }
 
@@ -96,6 +104,16 @@
   function hurtPlayer() {
     const p = F.player;
     if (p.inv > 0 || F.state !== 'play') return;
+    if (p.lidReady) {
+      // la tapa de basura para el golpe y sale volando; vuelve después de un rato
+      p.lidReady = false; p.lidCool = LID_RECHARGE; p.inv = 1; F.lidBlocks++;
+      F.lidFly = { x: p.x + p.face * 30, y: p.y - 66, vx: -p.face * 160, vy: -520, rot: 0 };
+      F.shake = 6;
+      Z.audio.tone(1400, 900, 0.18, 'square', 0.06); Z.audio.noise(0.08, 0.06);
+      burst(p.x + p.face * 30, p.y - 66, '#d4dbe2', 12, 260);
+      F.banner = { text: '¡TAPA!', t: 0.9, color: '#d4dbe2' };
+      return;
+    }
     p.hp--;
     F.hits++;
     p.inv = EASY.invincible;
@@ -103,6 +121,14 @@
     F.shake = 10;
     Z.audio.hurt();
     burst(p.x, p.y - 60, '#9ccc65', 12);
+    if (p.hp === 1 && p.bandage) {
+      // vendas de momia: con un solo corazón se envuelve y recupera dos (una vez por pelea)
+      p.bandage = false; F.bandageUsed = true;
+      p.hp = Math.min(p.maxHp, p.hp + 2); p.mummyT = 1.6;
+      F.banner = { text: '¡VENDAS DE MOMIA!', t: 1.6, color: '#f4efe2' };
+      Z.audio.heart();
+      burst(p.x, p.y - 60, '#f4efe2', 18, 260);
+    }
     if (p.hp <= 0) {
       setState('lose');
       trackEnd('lose');
@@ -158,7 +184,14 @@
     if (dir && canAct) p.face = dir;
     p.crouchK += ((p.crouch ? 1 : 0) - p.crouchK) * Math.min(1, dt * 22);
     p.landT = Math.max(0, (p.landT || 0) - dt);
-    if (Z.just.has('jump')) F.jumpBuffer = 0.15;
+    if (Z.just.has('jump')) {
+      if (canAct && !p.onGround && p.airJumps > 0 && GROUND - p.y > 40) {
+        // tenis saltarines: segundo salto en el aire
+        p.airJumps--; p.vy = -720;
+        Z.audio.tone(500, 1000, 0.14, 'triangle', 0.07);
+        burst(p.x, p.y, '#ff5a6e', 8, 160, 300);
+      } else F.jumpBuffer = 0.15;
+    }
     if (canAct && F.jumpBuffer > 0 && p.onGround && !p.prepT) { p.prepT = 0.06; F.jumpBuffer = 0; } // se impulsa un instante
     if (p.prepT) {
       p.prepT -= dt;
@@ -175,9 +208,19 @@
     if (p.y >= GROUND) {
       if (!p.onGround) { burst(p.x, GROUND, '#8d6e4a', 6, 110, 300); p.landT = 0.15; }
       p.y = GROUND; p.vy = 0; p.onGround = true;
+      p.airJumps = p.sneakers ? 1 : 0;
     }
     p.walkT += Math.abs(p.vx) > 0 ? dt : 0;
     p.inv = Math.max(0, p.inv - dt);
+    p.mummyT = Math.max(0, p.mummyT - dt);
+    if (p.lidCool > 0) {
+      p.lidCool -= dt;
+      if (p.lidCool <= 0 && own.lid) { p.lidReady = true; Z.audio.tone(900, 1400, 0.12, 'square', 0.05); burst(p.x + p.face * 30, p.y - 66, '#d4dbe2', 8, 140); }
+    }
+    if (F.lidFly) { // la tapa que sale volando después de parar un golpe
+      const l = F.lidFly; l.vy += 1400 * dt; l.x += l.vx * dt; l.y += l.vy * dt; l.rot += dt * 14;
+      if (l.y > H + 40) F.lidFly = null;
+    }
     p.cool -= dt;
     p.recoil = Math.max(0, p.recoil - dt);
     if (canAct && inp.shoot && p.cool <= 0) {
@@ -332,6 +375,24 @@
       ctx.fill(); ctx.stroke();
     }
     Z.coinCounter(14, 72);
+    // poderes que protegen: la tapa (con su tiempo de recarga) y las vendas
+    let px = 30;
+    if (Z.save.owned.lid) {
+      ctx.globalAlpha = p.lidReady ? 1 : 0.45;
+      Z.drawLid(px, 116, 0.8);
+      ctx.globalAlpha = 1;
+      if (!p.lidReady) {
+        const k = 1 - Math.max(0, p.lidCool) / LID_RECHARGE;
+        ctx.lineWidth = 5; ctx.strokeStyle = '#ffd54f';
+        ctx.beginPath(); ctx.arc(px, 116, 21, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
+      }
+      px += 50;
+    }
+    if (Z.save.owned.bandage) {
+      ctx.globalAlpha = p.bandage ? 1 : 0.3;
+      Z.drawBandage(px - 3, 112, 0.7);
+      ctx.globalAlpha = 1;
+    }
     const bw = 280, bx = W - bw - 24, by = 24;
     Z.text(b.title(), bx + bw, by - 2, 16, '#fff6dc', 'right');
     Z.ink(4); Z.rrect(bx, by + 12, bw, 20, 8, 'rgba(0,0,0,0.25)');
@@ -382,6 +443,7 @@
       ctx.fillStyle = `rgba(0,0,0,${0.2 - h * 0.1})`; ctx.beginPath(); ctx.ellipse(F.player.x, GROUND + 2, 24 - h * 10, 6 - h * 2, 0, 0, Math.PI * 2); ctx.fill();
     }
     Z.drawZombie(F.player);
+    if (F.lidFly) Z.drawLid(F.lidFly.x, F.lidFly.y, 1, F.lidFly.rot);
     F.brains.forEach(br => Z.drawBrain(br.x, br.y, br.rot, br.s));
     if (b.drawFront) b.drawFront();
     for (const q of F.particles) {

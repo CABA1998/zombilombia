@@ -43,6 +43,18 @@ en ese navegador y en la pantalla de inicio está "Borrar partida" para empezar 
 
 Al vencer a las Cerezas Kabum se abre el camino al Mundo 2.
 
+## Tienda de poderes
+
+| Poder             | Precio   | Qué hace                                                        |
+|-------------------|----------|-----------------------------------------------------------------|
+| Corazón extra     | 3, 5, 8  | +1 corazón (hasta 3)                                            |
+| Cerebros rápidos  | 5        | dispara más rápido                                              |
+| Cerebro doble     | 8        | dispara 2 cerebros                                              |
+| Cerebro gigante   | 10       | cerebros más grandes y fuertes                                  |
+| Tapa de basura    | 8        | para un golpe; vuelve a los 12 segundos                         |
+| Tenis saltarines  | 9        | doble salto en el aire                                          |
+| Vendas de momia   | 10       | con 1 corazón se envuelve y recupera 2 (una vez por pelea)      |
+
 Dificultad: los jefes van al 85 % de velocidad, tienen 80 % de vida y el zombi empieza con 6 corazones
 (constante `EASY` en `js/fight.js`). Se ajustó con las estadísticas de partidas reales.
 

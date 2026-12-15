@@ -320,6 +320,9 @@ window.Z = {};
     const land = p.landT > 0 ? p.landT / 0.15 : 0;               // aplastón al caer
     const prep = p.prepT > 0 ? p.prepT / 0.07 : 0;               // impulso antes de saltar
     const ph = (p.walkT || 0) * 13;
+    // poderes de la tienda que se ven en el zombi
+    const sneakers = p.sneakers !== undefined ? p.sneakers : !!Z.save.owned.sneakers;
+    const lid = p.lidReady !== undefined ? p.lidReady : !!Z.save.owned.lid;
     // estirar y aplastar todo el cuerpo
     let sx = 1, sy = 1;
     if (air) { const st = 0.1 * Math.abs(vyN); sy += st; sx -= st * 0.6; }
@@ -342,7 +345,9 @@ window.Z = {};
       const path = () => { ctx.beginPath(); ctx.moveTo(hx, hipY); ctx.lineTo(kx, ky); ctx.lineTo(tx, ty); };
       ctx.lineWidth = 11; ctx.strokeStyle = INK; path(); ctx.stroke();
       ctx.lineWidth = 6; ctx.strokeStyle = '#5b4a7a'; path(); ctx.stroke();
-      Z.ink(4); Z.rrect(tx - 7, ty - 4, 20, 10, 5, '#3b2f2f');
+      Z.ink(4);
+      if (sneakers) { Z.rrect(tx - 8, ty - 6, 22, 12, 6, '#ff5a6e'); ctx.fillStyle = '#fff6dc'; ctx.fillRect(tx - 7, ty + 2, 20, 3); }
+      else Z.rrect(tx - 7, ty - 4, 20, 10, 5, '#3b2f2f');
     };
     [-7, 7].forEach((hx, i) => {
       let fx, fy;
@@ -371,6 +376,7 @@ window.Z = {};
     if (air) { hx2 = 10 + vyN * 8; hy2 = -92 + Math.sin(Z.time * 22) * 5 + vyN * 6; }
     ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(-6, -64); ctx.lineTo(hx2, hy2); ctx.stroke();
     ctx.lineWidth = 5; ctx.strokeStyle = '#9ccc65'; ctx.stroke();
+    if (lid) { ctx.save(); ctx.translate(hx2 + 8, hy2 + 4); ctx.scale(0.6, 1); Z.drawLid(0, 0, 1.15, 0); ctx.restore(); } // tapa en el brazo
     Z.ink(4);
     Z.rrect(-18, -44, 36, 12, 4, '#5b4a7a');
     ctx.fillStyle = '#7a9cc6';
@@ -391,6 +397,14 @@ window.Z = {};
     for (let i = 0; i < 3; i++) { const x = 1 + i * 6; ctx.moveTo(x, -85); ctx.lineTo(x + 1, -78); }
     ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-14, -108); ctx.lineTo(-6, -104); ctx.moveTo(-12, -110); ctx.lineTo(-11, -103); ctx.moveTo(-8, -108); ctx.lineTo(-8, -102); ctx.stroke();
+    if (p.mummyT > 0) { // vendas de momia
+      ctx.globalAlpha = Math.min(1, p.mummyT * 2);
+      [[-21, -70, 21, -62], [-21, -56, 21, -48], [-22, -104, 25, -96], [-24, -90, 25, -82]].forEach(([a, b, c, d]) => {
+        ctx.lineCap = 'butt'; ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
+        ctx.lineWidth = 6; ctx.strokeStyle = '#f4efe2'; ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    }
     Z.ink(4);
     const rk = p.recoil > 0 ? -5 : 0;
     ctx.save(); ctx.translate(8, -64); ctx.rotate(-k * 0.45); ctx.translate(-8, 64); // la pistola sigue derecha
@@ -404,6 +418,36 @@ window.Z = {};
     ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(30 + rk, -75); ctx.quadraticCurveTo(34 + rk, -79, 37 + rk, -74); ctx.quadraticCurveTo(40 + rk, -70, 44 + rk, -75); ctx.stroke();
     if (p.recoil > 0) { ctx.fillStyle = '#ffd54f'; Z.ink(3); ctx.beginPath(); ctx.moveTo(62, -63); ctx.lineTo(74, -70); ctx.lineTo(70, -63); ctx.lineTo(76, -56); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     ctx.restore();
+    ctx.restore();
+  };
+
+  // Dibujos de los poderes de la tienda
+  Z.drawLid = (x, y, s = 1, rot = 0) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+    Z.ink(3.5);
+    Z.circle(0, 0, 20, '#b9c1c9');
+    ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 14, 0, 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(-7, -8, 6, 3, -0.6, 0, 7); ctx.fill();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(6, 6); ctx.lineTo(10, 9); ctx.moveTo(-10, 6); ctx.lineTo(-7, 10); ctx.stroke();
+    Z.ink(3.5); Z.rrect(-7, -4, 14, 8, 4, '#8f979f');
+    ctx.restore();
+  };
+  Z.drawSneaker = (x, y, s = 1) => {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    Z.ink(3 / s * 1.6);
+    ctx.fillStyle = '#ff5a6e';
+    ctx.beginPath(); ctx.moveTo(-14, 4); ctx.lineTo(-14, -8); ctx.quadraticCurveTo(-12, -12, -6, -12); ctx.lineTo(0, -4); ctx.quadraticCurveTo(14, -4, 16, 2); ctx.lineTo(16, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff6dc'; ctx.fillRect(-14, 4, 30, 4); ctx.strokeRect(-14, 4, 30, 4);
+    ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(2, -7); ctx.moveTo(-1, -5); ctx.lineTo(5, -4); ctx.stroke();
+    ctx.restore();
+  };
+  Z.drawBandage = (x, y, s = 1) => {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    Z.ink(3);
+    ctx.fillStyle = '#f4efe2';
+    ctx.beginPath(); ctx.moveTo(4, 8); ctx.quadraticCurveTo(26, 16, 30, 30); ctx.lineTo(18, 32); ctx.quadraticCurveTo(14, 22, 0, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    Z.circle(0, 0, 20, '#f4efe2');
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 12, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.stroke();
     ctx.restore();
   };
 

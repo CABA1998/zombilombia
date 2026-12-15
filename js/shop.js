@@ -9,7 +9,11 @@
     { id: 'rapid', name: 'Cerebros rápidos', desc: 'Dispara más rápido', max: 1, price: [5] },
     { id: 'double', name: 'Cerebro doble', desc: 'Dispara 2 cerebros', max: 1, price: [8] },
     { id: 'big', name: 'Cerebro gigante', desc: 'Más grande y fuerte', max: 1, price: [10] },
+    { id: 'lid', name: 'Tapa de basura', desc: 'Para un golpe; vuelve en 12 s', max: 1, price: [8] },
+    { id: 'sneakers', name: 'Tenis saltarines', desc: 'Doble salto en el aire', max: 1, price: [9] },
+    { id: 'bandage', name: 'Vendas de momia', desc: 'Con 1 corazón: +2 (1 vez)', max: 1, price: [10] },
   ];
+  const PER_ROW = 4;
 
   function icon(id, x, y) {
     if (id === 'heart') { Z.drawHeart(x, y, 64); Z.text('+1', x + 38, y - 26, 26, '#fff6dc'); }
@@ -20,6 +24,12 @@
       Z.drawBrain(x + 10, y, Z.time * 6, 2.3);
     } else if (id === 'double') { Z.drawBrain(x - 4, y - 18, Z.time * 5, 1.8); Z.drawBrain(x + 6, y + 20, Z.time * 5 + 1, 1.8); }
     else if (id === 'big') Z.drawBrain(x, y, Z.time * 3, 3.6);
+    else if (id === 'lid') Z.drawLid(x, y, 1.9, Math.sin(Z.time * 2) * 0.15);
+    else if (id === 'sneakers') {
+      const b = Math.abs(Math.sin(Z.time * 4)) * 10;
+      Z.drawSneaker(x - 4, y + 18 - b, 2.6);
+      Z.ink(3); ctx.beginPath(); ctx.moveTo(x - 44, y + 34); ctx.lineTo(x - 56, y + 40); ctx.moveTo(x + 34, y + 34); ctx.lineTo(x + 46, y + 40); ctx.stroke();
+    } else if (id === 'bandage') Z.drawBandage(x, y, 1.6);
   }
 
   let sel = 0, msg = null, bump = {};
@@ -47,8 +57,8 @@
     const n = Z.shopItems.length;
     if (Z.just.has('left')) sel = Math.max(0, sel - 1);
     if (Z.just.has('right')) sel = Math.min(n, sel + 1);
-    if (Z.just.has('down')) sel = n;
-    if (Z.just.has('up') && sel === n) sel = 0;
+    if (Z.just.has('down')) sel = sel === n ? n : sel < PER_ROW ? Math.min(n - 1, sel + PER_ROW) : n;
+    if (Z.just.has('up')) sel = sel === n ? PER_ROW : sel >= PER_ROW ? sel - PER_ROW : sel;
     let act = Z.tappedButton();
     if (!act && Z.just.has('ok')) act = sel === n ? 'exit' : 'item' + sel;
     if (!act && Z.just.has('back')) act = 'exit';
@@ -67,38 +77,38 @@
       Z.ink(4); ctx.fillStyle = k % 2 ? '#fff6dc' : '#e2524f';
       ctx.beginPath(); ctx.moveTo(k * 80 - 10, -5); ctx.lineTo(k * 80 + 70, -5); ctx.lineTo(k * 80 + 70, 40); ctx.arc(k * 80 + 30, 40, 40, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
-    Z.text('TIENDA DE PODERES', W / 2, 105, 40, '#ffd54f');
+    if (msg) Z.text(msg.text, W / 2, 100, 28, msg.good ? '#9ccc65' : '#fff6dc'); // el aviso ocupa el lugar del título
+    else Z.text('TIENDA DE PODERES', W / 2, 100, 36, '#ffd54f');
     Z.ink(4); Z.rrect(12, 12, 130, 40, 12, 'rgba(27,27,27,0.55)');
     Z.coinCounter(18, 32);
 
     // mostrador
-    Z.ink(5); ctx.fillStyle = '#8a5a3c'; ctx.fillRect(-10, 400, W + 20, 30); ctx.strokeRect(-10, 400, W + 20, 30);
+    Z.ink(5); ctx.fillStyle = '#8a5a3c'; ctx.fillRect(-10, 440, W + 20, 30); ctx.strokeRect(-10, 440, W + 20, 30);
 
-    const n = Z.shopItems.length, cw = 196, gap = 22, x0 = (W - (n * cw + (n - 1) * gap)) / 2;
+    // dos filas de tarjetas
+    const n = Z.shopItems.length, cw = 200, h = 150, gap = 18;
     Z.shopItems.forEach((it, i) => {
-      const x = x0 + i * (cw + gap), y = 140, h = 250;
+      const row = i < PER_ROW ? 0 : 1, inRow = row ? n - PER_ROW : Math.min(n, PER_ROW), col = i - row * PER_ROW;
+      const x = (W - (inRow * cw + (inRow - 1) * gap)) / 2 + col * (cw + gap), y = 128 + row * (h + 12);
       const shake = bump[i] ? Math.sin(Z.time * 60) * 6 : 0;
       const isSel = !touch && sel === i, have = maxed(it), can = Z.save.coins >= price(it);
       ctx.save(); ctx.translate(shake, isSel ? -6 : 0);
       if (isSel) { ctx.lineWidth = 10; ctx.strokeStyle = '#fff6dc'; Z.rrectPath(x - 5, y - 5, cw + 10, h + 10, 22); ctx.stroke(); }
       Z.ink(4); Z.rrect(x, y, cw, h, 18, have ? '#d8eec8' : '#fff1cf');
-      icon(it.id, x + cw / 2, y + 72);
-      Z.text(it.name, x + cw / 2, y + 140, 19, '#fff6dc');
-      ctx.font = 'bold 15px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = INK;
-      ctx.fillText(it.desc, x + cw / 2, y + 168);
-      if (it.max > 1) ctx.fillText(`Tienes ${owned(it)} de ${it.max}`, x + cw / 2, y + 188);
-      if (have) Z.text('¡LO TIENES!', x + cw / 2, y + 222, 22, '#7cc35c');
+      ctx.save(); ctx.translate(x + cw / 2, y + 44); ctx.scale(0.6, 0.6); icon(it.id, 0, 0); ctx.restore();
+      Z.text(it.name, x + cw / 2, y + 90, 18, '#fff6dc');
+      ctx.font = 'bold 13px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
+      ctx.fillText(it.max > 1 ? `${it.desc} · tienes ${owned(it)} de ${it.max}` : it.desc, x + cw / 2, y + 111);
+      if (have) Z.text('¡LO TIENES!', x + cw / 2, y + 133, 20, '#7cc35c');
       else {
-        Z.drawCoin(x + cw / 2 - 30, y + 222, 14, 1);
-        Z.text(String(price(it)), x + cw / 2 + 6, y + 223, 30, can ? '#ffcf3f' : '#d98a80', 'left');
+        Z.drawCoin(x + cw / 2 - 26, y + 133, 12, 1);
+        Z.text(String(price(it)), x + cw / 2 + 6, y + 134, 26, can ? '#ffcf3f' : '#d98a80', 'left');
       }
       ctx.restore();
       Z.buttons.push({ id: 'item' + i, x, y, w: cw, h });
     });
 
-    Z.button('exit', W / 2 - 110, 448, 220, 62, 'Salir', { color: '#a99f86', selected: !touch && sel === n });
-    if (msg) Z.text(msg.text, W / 2, 425, 22, msg.good ? '#9ccc65' : '#fff6dc');
-  }
+    Z.button('exit', W / 2 - 110, 476, 220, 54, 'Salir', { color: '#a99f86', selected: !touch && sel === n });  }
 
   Z.scenes.shop = {
     enter() { sel = 0; msg = null; bump = {}; Z.onHome = exit; },
