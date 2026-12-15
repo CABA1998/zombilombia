@@ -47,7 +47,8 @@
   }
 
   // Dificultad pensada para un niño de 5 años (ajustada con las estadísticas de partidas reales):
-  // los jefes se mueven un poco más lento, tienen menos vida y el zombi aguanta más.
+  // el zombi aguanta más. La vida y la velocidad de cada jefe están en js/worlds.js (hp, pace);
+  // EASY.bossHp y EASY.bossPace solo se usan si un jardín no las tiene.
   const EASY = { bossPace: 0.85, bossHp: 0.8, hearts: 6, invincible: 2.2 };
   const LID_RECHARGE = 12; // segundos para que vuelva la tapa de basura
 
@@ -76,7 +77,7 @@
     });
     F.lidBlocks = 0; F.bandageUsed = false; F.lidFly = null;
     F.boss = Z.bosses[garden.boss].create(F);
-    F.boss.maxHp = F.boss.hp = Math.round(F.boss.maxHp * EASY.bossHp);
+    F.boss.maxHp = F.boss.hp = Math.round(F.boss.maxHp * (garden.hp || EASY.bossHp));
     F.t0 = Z.time; F.hits = 0;
     Z.net.track('fight_start', { garden: Z.gardenKey(world, index), boss: garden.boss, powers: Object.keys(own) });
   }
@@ -242,7 +243,7 @@
     F.stateTime += dt;
     const p = F.player, b = F.boss;
     updatePlayer(dt);
-    b.update(dt * EASY.bossPace);
+    b.update(dt * (F.garden.pace || EASY.bossPace));
     if (F.banner) { F.banner.t -= dt; if (F.banner.t <= 0) F.banner = null; }
     F.shake = Math.max(0, F.shake - dt * 30);
 
