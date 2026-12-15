@@ -170,12 +170,8 @@
         return [C1, C2].some((cx, i) => (x - cx) ** 2 + (y - cy(i)) ** 2 < rr * rr);
       };
 
-      // los cerebros revientan las bombas que ruedan y los huesitos
-      boss.hitExtra = br => {
-        for (const b of boss.rollers) if (!b.dead && Math.hypot(br.x - b.x, br.y - (GROUND - b.r)) < b.r + br.r) { b.dead = true; F.burst(b.x, GROUND - b.r, '#ffd54f', 10, 200); Z.audio.pop(); return true; }
-        for (const q of boss.pits) if (!q.dead && Math.hypot(br.x - q.x, br.y - q.y) < q.r + br.r + 4) { q.dead = true; F.burst(q.x, q.y, '#e8d3a8', 8, 180); Z.audio.pop(); return true; }
-        return false;
-      };
+      // Sin hitExtra: los cerebros atraviesan las bombas y los huesitos.
+      // Desde el jardín 4 los ataques no se rompen a cerebrazos; hay que esquivarlos.
 
       boss.update = dt => {
         const p = F.player;

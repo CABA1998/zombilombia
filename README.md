@@ -57,7 +57,8 @@ Al vencer a las Cerezas Kabum se abre el camino al Mundo 2.
 
 Dificultad: sube jardín por jardín. Cada jardín de `js/worlds.js` tiene `hp` (vida del jefe) y `pace`
 (velocidad de sus ataques): 0.8 / 0.85 / 0.9 / 2.0 / 2.6 de vida y 0.85 a 1.0 de velocidad, porque para los
-últimos jefes el zombi ya tiene poderes de ataque. El zombi empieza con 6 corazones (`EASY` en `js/fight.js`).
+últimos jefes el zombi ya tiene poderes de ataque. El zombi empieza con 6 corazones (`EASY` en `js/fight.js`). Desde el
+jardín 4 los cerebros atraviesan los ataques del jefe (no los rompen): hay que esquivarlos.
 Se ajustó con las estadísticas de partidas reales.
 
 ## Archivos

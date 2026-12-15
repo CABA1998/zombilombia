@@ -186,18 +186,8 @@
         return circleRect(x, y, r, BX - 70, POT_TOP, BX + 70, GROUND);
       };
 
-      // los cerebros tumban los bumeranes chicos (el gigante no se deja)
-      boss.hitExtra = br => {
-        for (const b of boss.booms) {
-          if (b.big || b.fall) continue;
-          if (Math.hypot(br.x - b.x, br.y - b.y) < b.r + br.r) {
-            b.hp -= br.dmg;
-            if (b.hp <= 0) { b.fall = true; b.vx = 120; b.vy = -260; Z.audio.pop(); F.burst(b.x, b.y, '#9be26b', 8, 180); }
-            return true;
-          }
-        }
-        return false;
-      };
+      // Sin hitExtra: los cerebros atraviesan los bumeranes. Desde este jardín
+      // los ataques no se rompen a cerebrazos; hay que esquivarlos.
 
       boss.update = dt => {
         boss.flash = Math.max(0, boss.flash - dt);
